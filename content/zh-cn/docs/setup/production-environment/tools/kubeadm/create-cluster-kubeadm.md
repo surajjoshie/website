@@ -76,7 +76,7 @@ of Kubernetes that you want to use in your new cluster.
 你还需要使用可以在新集群中部署特定 Kubernetes 版本对应的 `kubeadm`。
 
 <!--
-[Kubernetes' version and version skew support policy](/docs/setup/release/version-skew-policy/#supported-versions)
+[Kubernetes' version and version skew support policy](/releases/version-skew-policy/#supported-versions)
 applies to `kubeadm` as well as to Kubernetes overall.
 Check that policy to learn about what versions of Kubernetes and `kubeadm`
 are supported. This page is written for Kubernetes {{< param "version" >}}.
@@ -592,7 +592,8 @@ Cluster DNS (CoreDNS) will not start up before a network is installed.**
 -->
 - 如果要为集群使用 IPv6（双协议栈或仅单协议栈 IPv6 网络），
   请确保你的 Pod 网络插件支持 IPv6。
-  IPv6 支持已在 CNI [v0.6.0](https://github.com/containernetworking/cni/releases/tag/v0.6.0) 版本中添加。
+  IPv6 支持已在 CNI [v0.6.0](https://github.com/containernetworking/cni/releases/tag/v0.6.0)
+  版本中添加。
 {{< /caution >}}
 
 {{< note >}}
@@ -637,10 +638,10 @@ kubectl apply -f <add-on.yaml>
 {{< note >}}
 <!--
 Only a few CNI plugins support Windows. More details and setup instructions can be found
-in [Adding Windows worker nodes](/docs/tasks/administer-cluster/kubeadm/adding-windows-nodes/#network-config).
+in [Adding Windows worker nodes](/docs/tasks/administer-cluster/kubeadm/adding-windows-nodes/#network-configuration).
 -->
 只有少数 CNI 插件支持 Windows，
-更多详细信息和设置说明请参阅[添加 Windows 工作节点](/zh-cn/docs/tasks/administer-cluster/kubeadm/adding-windows-nodes/#network-config)。
+更多详细信息和设置说明请参阅[添加 Windows 工作节点](/zh-cn/docs/tasks/administer-cluster/kubeadm/adding-windows-nodes/#network-configuration)。
 {{< /note >}}
 
 <!--
@@ -673,18 +674,35 @@ for `kubeadm`.
 <!--
 By default, kubeadm enables the [NodeRestriction](/docs/reference/access-authn-authz/admission-controllers/#noderestriction)
 admission controller that restricts what labels can be self-applied by kubelets on node registration.
-The admission controller documentation covers what labels are permitted to be used with the kubelet `--node-labels` option.
-The `node-role.kubernetes.io/control-plane` label is such a restricted label and kubeadm manually applies it using
-a privileged client after a node has been created. To do that manually you can do the same by using `kubectl label`
-and ensure it is using a privileged kubeconfig such as the kubeadm managed `/etc/kubernetes/admin.conf`.
+The admission controller documentation covers what labels are permitted to be used with the kubelet
+`--node-labels` option。
 -->
 默认情况下，kubeadm 启用
 [NodeRestriction](/zh-cn/docs/reference/access-authn-authz/admission-controllers/#noderestriction)
-准入控制器来限制 kubelet 在节点注册时可以应用哪些标签。准入控制器文档描述 kubelet `--node-labels` 选项允许使用哪些标签。
-其中 `node-role.kubernetes.io/control-plane` 标签就是这样一个受限制的标签，
-kubeadm 在节点创建后使用特权客户端手动应用此标签。
-你可以使用一个有特权的 kubeconfig，比如由 kubeadm 管理的 `/etc/kubernetes/admin.conf`，
-通过执行 `kubectl label` 来手动完成操作。
+准入控制器来限制 kubelet 在节点注册时可以应用哪些标签。
+准入控制器文档描述 kubelet `--node-labels` 选项允许使用哪些标签。
+
+{{< caution >}}
+<!--
+Because of the `NodeRestriction` admission controller, you **cannot** use the kubelet
+`--node-labels` flag to apply restricted labels (such as `node-role.kubernetes.io/*`) during initialization.
+
+If you attempt to add restricted labels by using this kubelet flag, the node will fail to register
+with the API server.
+-->
+由于存在 `NodeRestriction` 准入控制器，你**无法**在初始化期间使用
+kubelet 的 `--node-labels` 标志来应用受限标签（例如 `node-role.kubernetes.io/*`）。
+
+如果你尝试使用该 kubelet 标志添加受限标签，节点将无法向 API Server 注册。
+{{< /caution >}}
+
+<!--
+To apply these labels manually, you must use `kubectl label` after the node has joined the cluster.
+Ensure you are using a privileged kubeconfig, such as the kubeadm-managed `/etc/kubernetes/admin.conf`.
+-->
+要手动应用这些标签，必须在节点加入集群后使用 `kubectl label` 命令。
+请确保你使用的是特权 kubeconfig 文件，例如由 kubeadm 管理的
+`/etc/kubernetes/admin.conf` 文件。
 
 <!--
 ### Control plane node isolation
@@ -740,7 +758,13 @@ kubectl label nodes --all node.kubernetes.io/exclude-from-external-load-balancer
 
 See [Creating Highly Available Clusters with kubeadm](/docs/setup/production-environment/tools/kubeadm/high-availability/)
 for steps on creating a high availability kubeadm cluster by adding more control plane nodes.
+-->
+### 添加更多控制平面节点   {#adding-more-control-plane-nodes}
 
+请参阅[使用 kubeadm 创建高可用性集群](/zh-cn/docs/setup/production-environment/tools/kubeadm/high-availability/)，
+了解通过添加更多控制平面节点创建高可用性 kubeadm 集群的步骤。
+
+<!--
 ### Adding worker nodes {#join-nodes}
 
 The worker nodes are where your workloads run.
@@ -751,22 +775,8 @@ the `kubeadm join` command:
 * [Adding Linux worker nodes](/docs/tasks/administer-cluster/kubeadm/adding-linux-nodes/)
 * [Adding Windows worker nodes](/docs/tasks/administer-cluster/kubeadm/adding-windows-nodes/)
 -->
-### 添加更多控制平面节点   {#adding-more-control-plane-nodes}
-
-请参阅[使用 kubeadm 创建高可用性集群](/zh-cn/docs/setup/production-environment/tools/kubeadm/high-availability/)，
-了解通过添加更多控制平面节点创建高可用性 kubeadm 集群的步骤。
-
 ### 添加工作节点 {#join-nodes}
 
-<!--
-The worker nodes are where your workloads run.
-
-The following pages show how to add Linux and Windows worker nodes to the cluster by using
-the `kubeadm join` command:
-
-* [Adding Linux worker nodes](/docs/tasks/administer-cluster/kubeadm/adding-linux-nodes/)
-* [Adding Windows worker nodes](/docs/tasks/administer-cluster/kubeadm/adding-windows-nodes/)
--->
 工作节点是工作负载运行的地方。
 
 以下页面展示如何使用 `kubeadm join` 命令将 Linux 和 Windows 工作节点添加到集群：
@@ -800,7 +810,7 @@ and `scp` using that other user instead.
 
 The `admin.conf` file gives the user _superuser_ privileges over the cluster.
 This file should be used sparingly. For normal users, it's recommended to
-generate an unique credential to which you grant privileges. You can do
+generate a unique credential to which you grant privileges. You can do
 this with the `kubeadm kubeconfig user --client-name <CN>`
 command. That command will print out a KubeConfig file to STDOUT which you
 should save to a file and distribute to your user. After that, grant
@@ -809,7 +819,7 @@ privileges by using `kubectl create (cluster)rolebinding`.
 上面的示例假定为 root 用户启用了 SSH 访问。如果不是这种情况，
 你可以使用 `scp` 将 `admin.conf` 文件复制给其他允许访问的用户。
 
-admin.conf 文件为用户提供了对集群的超级用户特权。
+`admin.conf` 文件为用户提供了对集群的超级用户特权。
 该文件应谨慎使用。对于普通用户，建议生成一个你为其授予特权的唯一证书。
 你可以使用 `kubeadm kubeconfig user --client-name <CN>` 命令执行此操作。
 该命令会将 KubeConfig 文件打印到 STDOUT，你应该将其保存到文件并分发给用户。
@@ -839,15 +849,14 @@ You can now access the API Server locally at `http://localhost:8001/api/v1`
 
 <!--
 ## Clean up {#tear-down}
--->
-## 清理 {#tear-down}
 
-<!--
 If you used disposable servers for your cluster, for testing, you can
 switch those off and do no further clean up. You can use
 `kubectl config delete-cluster` to delete your local references to the
 cluster.
 -->
+## 清理 {#tear-down}
+
 如果你在集群中使用了一次性服务器进行测试，则可以关闭这些服务器，而无需进一步清理。
 你可以使用 `kubectl config delete-cluster` 删除对集群的本地引用。
 
@@ -862,16 +871,15 @@ and make sure that the node is empty, then deconfigure the node.
 
 <!--
 ### Remove the node
--->
-### 移除节点   {#remove-the-node}
 
-<!--
 Talking to the control-plane node with the appropriate credentials, run:
 
 ```bash
 kubectl drain <node name> --delete-emptydir-data --force --ignore-daemonsets
 ```
 -->
+### 移除节点   {#remove-the-node}
+
 使用适当的凭据与控制平面节点通信，运行：
 
 ```bash
@@ -891,7 +899,8 @@ kubeadm reset
 The reset process does not reset or clean up iptables rules or IPVS tables.
 If you wish to reset iptables, you must do so manually:
 -->
-重置过程不会重置或清除 iptables 规则或 IPVS 表。如果你希望重置 iptables，则必须手动进行：
+重置过程不会重置或清除 iptables 规则或 IPVS 表。如果你希望重置
+iptables，则必须手动进行：
 
 ```bash
 iptables -F && iptables -t nat -F && iptables -t mangle -F && iptables -X
@@ -927,13 +936,12 @@ appropriate arguments.
 
 <!--
 ### Clean up the control plane
--->
-### 清理控制平面 {#clean-up-the-control-plane}
 
-<!--
 You can use `kubeadm reset` on the control plane host to trigger a best-effort
 clean up.
 -->
+### 清理控制平面 {#clean-up-the-control-plane}
+
 你可以在控制平面主机上使用 `kubeadm reset` 来触发尽力而为的清理。
 
 <!--
@@ -946,22 +954,18 @@ options.
 
 <!--
 ## Version skew policy {#version-skew-policy}
--->
-## 版本偏差策略 {#version-skew-policy}
 
-<!--
 While kubeadm allows version skew against some components that it manages, it is recommended that you
 match the kubeadm version with the versions of the control plane components, kube-proxy and kubelet.
 -->
+## 版本偏差策略 {#version-skew-policy}
+
 虽然 kubeadm 允许所管理的组件有一定程度的版本偏差，
 但是建议你将 kubeadm 的版本与控制平面组件、kube-proxy 和 kubelet 的版本相匹配。
 
 <!--
 ### kubeadm's skew against the Kubernetes version
--->
-### kubeadm 中的 Kubernetes 版本偏差 {#kubeadm-s-skew-against-the-kubernetes-version}
 
-<!--
 kubeadm can be used with Kubernetes components that are the same version as kubeadm
 or one version older. The Kubernetes version can be specified to kubeadm by using the
 `--kubernetes-version` flag of `kubeadm init` or the
@@ -969,6 +973,8 @@ or one version older. The Kubernetes version can be specified to kubeadm by usin
 field when using `--config`. This option will control the versions
 of kube-apiserver, kube-controller-manager, kube-scheduler and kube-proxy.
 -->
+### kubeadm 中的 Kubernetes 版本偏差 {#kubeadm-s-skew-against-the-kubernetes-version}
+
 kubeadm 可以与 Kubernetes 组件一起使用，这些组件的版本与 kubeadm 相同，或者比它大一个版本。
 Kubernetes 版本可以通过使用 `--kubeadm init` 的 `--kubernetes-version` 标志或使用 `--config` 时的
 [`ClusterConfiguration.kubernetesVersion`](/zh-cn/docs/reference/config-api/kubeadm-config.v1beta4/)
@@ -987,13 +993,12 @@ Example:
 
 <!--
 ### kubeadm's skew against the kubelet
--->
-### kubeadm 中 kubelet 的版本偏差 {#kubeadm-s-skew-against-the-kubelet}
 
-<!--
 Similarly to the Kubernetes version, kubeadm can be used with a kubelet version that is
 the same version as kubeadm or three version older.
 -->
+### kubeadm 中 kubelet 的版本偏差 {#kubeadm-s-skew-against-the-kubelet}
+
 与 Kubernetes 版本类似，kubeadm 可以使用与 kubeadm 相同版本的 kubelet，
 或者比 kubeadm 老三个版本的 kubelet。
 
@@ -1012,13 +1017,12 @@ Example:
 
 <!--
 ### kubeadm's skew against kubeadm
--->
-### kubeadm 支持的 kubeadm 的版本偏差 {#kubeadm-s-skew-against-kubeadm}
 
-<!--
 There are certain limitations on how kubeadm commands can operate on existing nodes or whole clusters
 managed by kubeadm.
 -->
+### kubeadm 支持的 kubeadm 的版本偏差 {#kubeadm-s-skew-against-kubeadm}
+
 kubeadm 命令在现有节点或由 kubeadm 管理的整个集群上的操作有一定限制。
 
 <!--
@@ -1059,7 +1063,8 @@ Example for `kubeadm upgrade`:
 `kubeadm upgrade` 的例子：
 
 * 用于创建或升级节点的 kubeadm 版本为 {{< skew currentVersionAddMinor -1 >}}。
-* 用于升级节点的 kubeadm 版本必须为 {{< skew currentVersionAddMinor -1 >}} 或 {{< skew currentVersion >}}。
+* 用于升级节点的 kubeadm 版本必须为 {{< skew currentVersionAddMinor -1 >}}
+  或 {{< skew currentVersion >}}。
 
 <!--
 To learn more about the version skew between the different Kubernetes component see
@@ -1081,13 +1086,12 @@ the [Version Skew Policy](/releases/version-skew-policy/).
 The cluster created here has a single control-plane node, with a single etcd database
 running on it. This means that if the control-plane node fails, your cluster may lose
 data and may need to be recreated from scratch.
+
+Workarounds:
 -->
 此处创建的集群具有单个控制平面节点，运行单个 etcd 数据库。
 这意味着如果控制平面节点发生故障，你的集群可能会丢失数据并且可能需要从头开始重新创建。
 
-<!--
-Workarounds:
--->
 解决方法：
 
 <!--
@@ -1133,21 +1137,17 @@ supports your chosen platform.
 
 <!--
 ## Troubleshooting {#troubleshooting}
--->
-## 故障排除 {#troubleshooting}
 
-<!--
 If you are running into difficulties with kubeadm, please consult our
 [troubleshooting docs](/docs/setup/production-environment/tools/kubeadm/troubleshooting-kubeadm/).
 -->
+## 故障排除 {#troubleshooting}
+
 如果你在使用 kubeadm 时遇到困难，
 请查阅我们的[故障排除文档](/zh-cn/docs/setup/production-environment/tools/kubeadm/troubleshooting-kubeadm/)。
 
 <!-- discussion -->
 
-<!--
-## {{% heading "whatsnext" %}}
--->
 ## {{% heading "whatsnext" %}}
 
 <!--

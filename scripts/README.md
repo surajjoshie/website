@@ -8,12 +8,13 @@
 | `check-headers-file.sh` | This script checks the headers if you are in a production environment.                                                                |
 | `diff_l10n_branches.py` | This script generates a report of outdated contents in `content/<l10n-lang>` directory by comparing two l10n team milestone branches. |
 | `fetch_kubecon_events.py` | This script fetches upcoming KubeCon events from the Linux Foundation calendar and writes `data/events/kubecon.yaml`.               |
+| `l10n-outdatedness-triage.py` | This script compares localized Markdown files against their English source and classifies outdatedness triage signals as strong, moderate, or no signal. |
 | `hash-files.sh`         | This script emits as hash for the files listed in $@                                                                                  |
 | `linkchecker.py`        | This a link checker for Kubernetes documentation website.                                                                             |
 | `lsync.sh`              | This script checks if the English version of a page has changed since a localized page has been committed.                            |
 | `replace-capture.sh`    | This script sets K8S_WEBSITE in your env to your docs website root or rely on this script to determine it automatically               |
 | `check-ctrlcode.py`     | This script finds control-code(0x00-0x1f) in text files.                                                                              |
-| `ja/verify-spelling.sh` | This script finds Japanese words that are against the guideline.                                                                      |
+| `ja/verify-spelling.sh` | This script checks whether the long vowel mark in katakana words is used correctly, according to the guideline.                       |
 
 
 
@@ -100,9 +101,55 @@ Options:
 
 This script fetches upcoming KubeCon + CloudNativeCon events from the
 Linux Foundation events calendar and regenerates `data/events/kubecon.yaml`,
-which powers the events list on the site homepage.
+which powers the events list on the site homepage. All upcoming events are kept,
+including co-branded events such as "Open Nexus China Featuring: ... KubeCon +
+CloudNativeCon ...". The homepage shows the next `EVENT_LIMIT` (2) events that
+have not ended at site build time, so it moves on to the following events
+automatically once an event is over.
 
     $ python3 scripts/fetch_kubecon_events.py
+
+## l10n-outdatedness-triage.py
+
+This script compares localized Markdown files in `content/<l10n-lang>` against
+their English source files and assigns signal-based triage categories.
+
+It checks page structure and outdatedness indicators such as line count
+differences, missing headings, missing code blocks, missing anchors,
+Kubernetes version references, and API / feature-state values. It does not
+check translation meaning or quality, so maintainers should manually verify
+flagged results.
+
+The status labels are triage categories, not final judgments:
+
+- `Orphan`: localized file has no matching English source; verify whether
+  it was renamed, removed, or intentionally locale-specific.
+- `Strong signal`: strong indicators suggest the localized page likely
+  needs review or update.
+- `Moderate signal`: some indicators were found, but the page needs
+  manual verification.
+- `No signal`: no outdatedness indicators were found by this tool; this
+  does not guarantee the translation is fully current.
+
+It writes a per-locale Markdown report, and when scanning multiple locales,
+also writes an index report linking to each per-locale report.
+
+```bash
+# Scan all non-English locales
+python3 scripts/l10n-outdatedness-triage.py
+
+# Scan specific locales
+python3 scripts/l10n-outdatedness-triage.py --lang ko ja zh-cn
+
+# Write reports to a specific directory
+python3 scripts/l10n-outdatedness-triage.py --output-dir /tmp/l10n
+
+# Include GitHub links and per-file indicator details
+python3 scripts/l10n-outdatedness-triage.py --lang ko --link web --verbose
+
+# Show the full option list
+python3 scripts/l10n-outdatedness-triage.py --help
+```
 
 ## hash-files.sh
 
@@ -198,9 +245,17 @@ The output is following format.
 
 ## ja/verify-spelling.sh
 
-This script finds Japanese words that are against the guideline[1]
-[1] https://kubernetes.io/ja/docs/contribute/localization/#%E9%A0%BB%E5%87%BA%E5%8D%98%E8%AA%9E
+This script checks whether the long vowel mark in katakana words is used correctly, according to the guideline:
+https://kubernetes.io/ja/docs/contribute/localization/#long-vowel
 
 ```
-Usage: ./ja/verify-spelling.sh
+Usage: ./ja/verify-spelling.sh [DIRECTORY|FILE]...
 ```
+
+If no argument is given, the script checks the `CONTENT_DIR` directory defined in the script.
+
+Exit codes:
+
+- `0`: No incorrect word is found.
+- `1`: One or more incorrect words are found.
+- `2`: An error occurred.

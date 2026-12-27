@@ -34,6 +34,9 @@ other = "Очистка"
 [china_icp_license]
 other = "ICP license:"
 
+[community_develop]
+other = "Развивай и вноси свой вклад"
+
 [community_events_calendar]
 other = "Календарь событий"
 
@@ -130,6 +133,9 @@ other = "Последняя версия"
 
 [docs_version_other_heading]
 other = "Предыдущие версии"
+
+[docs_version_release_information]
+other = "сведения о выпуске"
 
 [end_of_life]
 other = "Конец жизни:"

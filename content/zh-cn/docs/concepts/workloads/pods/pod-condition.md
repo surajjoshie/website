@@ -108,9 +108,9 @@ Kubernetes 管理以下 Pod 状况：
 
 <!--
 In addition to the built-in conditions above, you can define custom conditions
-using [Pod readiness gates](#pod-readiness).
+using [Pod readiness gates](#enhanced-pod-readiness).
 -->
-除了上述内置状况外，你还可以使用 [Pod 就绪门控](#pod-readiness)定义自定义状况。
+除了上述内置状况外，你还可以使用 [Pod 就绪门控](#enhanced-pod-readiness)定义自定义状况。
 
 <!--
 ## Lifecycle Pod conditions {#lifecycle-pod-conditions}
@@ -126,7 +126,7 @@ As a Pod progresses through its lifecycle, the kubelet sets the following condit
 1. `PodScheduled`: the Pod has been scheduled to a node.
 1. `PodReadyToStartContainers`: the Pod sandbox has been successfully created and networking configured. The sandbox and network are set up by the {{< glossary_tooltip text="container runtime" term_id="container-runtime" >}} and {{< glossary_tooltip text="CNI" term_id="cni" >}} plugin.
 1. `Initialized`: all [init containers](/docs/concepts/workloads/pods/init-containers/) have completed successfully. For a Pod without init containers, this is set to `True` before sandbox creation.
-1. `ContainersReady`: all containers in the Pod are ready. A container's readiness is determined by its [readiness probe](/docs/concepts/configuration/liveness-readiness-startup-probes/), if configured.
+1. `ContainersReady`: all containers in the Pod are ready. A container's readiness is determined by its [readiness probe](/docs/concepts/workloads/pods/probes/#readiness-probe), if configured.
 1. `Ready`: the Pod is able to serve requests and should be added to the load balancing pools of all matching [Services](/docs/concepts/services-networking/service/). Pods that are not `Ready` are removed from Service endpoints.
 -->
 1. `PodScheduled`：Pod 已调度到节点。
@@ -136,17 +136,17 @@ As a Pod progresses through its lifecycle, the kubelet sets the following condit
 1. `Initialized`：所有[初始容器](/zh-cn/docs/concepts/workloads/pods/init-containers/)均已成功完成。
    对于没有初始容器的 Pod，此状况在 sandbox 创建之前设置为 `True`。
 1. `ContainersReady`：Pod 中的所有容器都已就绪。
-   容器的就绪状态由其[就绪探针](/zh-cn/docs/concepts/configuration/liveness-readiness-startup-probes/)确定（如果已配置）。
+   容器的就绪状态由其[就绪探针](/zh-cn/docs/concepts/workloads/pods/probes/#readiness-probe)确定（如果已配置）。
 1. `Ready`：Pod 能够处理请求，应添加到所有匹配的 [Service](/zh-cn/docs/concepts/services-networking/service/) 的负载均衡池中。
    未 `Ready` 的 Pod 会从 Service 端点中移除。
 
 {{< note >}}
 <!--
-The `Ready` condition depends on more than just `ContainersReady`. If the Pod specifies `readinessGates`, all of those custom conditions must also be `True` for the Pod to be `Ready`. See [Pod readiness](#pod-readiness) for details.
+The `Ready` condition depends on more than just `ContainersReady`. If the Pod specifies `readinessGates`, all of those custom conditions must also be `True` for the Pod to be `Ready`. See [Pod readiness](#enhanced-pod-readiness) for details.
 -->
 `Ready` 状况不仅取决于 `ContainersReady`。
 如果 Pod 指定了 `readinessGates`，则所有这些自定义状况也必须为 `True`，Pod 才能为 `Ready`。
-有关详细信息，请参阅 [Pod 就绪](#pod-readiness)。
+有关详细信息，请参阅 [Pod 就绪](#enhanced-pod-readiness)。
 {{< /note >}}
 
 <!--
@@ -213,24 +213,18 @@ and to have any required storage volumes mounted. Once these phases are complete
 the kubelet works with a container runtime
 (using {{< glossary_tooltip text="Container Runtime Interface (CRI)" term_id="cri" >}})
 to set up a runtime sandbox and configure networking for the Pod.
-If the `PodReadyToStartContainersCondition` feature gate is enabled
-(it is enabled by default for Kubernetes {{< skew currentVersion >}}),
-the `PodReadyToStartContainers` condition will be added to the `status.conditions` field of a Pod.
+The `PodReadyToStartContainers` condition is added to the `status.conditions` field of a Pod.
 -->
 Pod 在节点上调度后，需要由 kubelet 准入并挂载任何所需的存储卷。
-这些阶段完成后，kubelet 与容器运行时（使用 {{< glossary_tooltip text="容器运行时接口（CRI）" term_id="cri" >}}）
-协作，为 Pod 设置运行时 sandbox 并配置网络。
-如果启用了 `PodReadyToStartContainersCondition` 特性门控
-（Kubernetes {{< skew currentVersion >}} 中默认启用），
-则 `PodReadyToStartContainers` 状况将添加到 Pod 的 `status.conditions` 字段。
+这些阶段完成后，kubelet 与容器运行时（使用{{< glossary_tooltip text="容器运行时接口（CRI）" term_id="cri" >}}）
+协作，为 Pod 设置运行时 Sandbox 并配置网络。
+`PodReadyToStartContainers` 状况会被添加到 Pod 的 `status.conditions` 字段。
 
 <!--
-The `PodReadyToStartContainers` condition is set to `False` by the kubelet
-when it detects a Pod does not have a runtime sandbox with networking configured. This occurs in the following scenarios:
+he condition is set to `False` by the kubelet when it detects a Pod does not have a runtime sandbox with networking configured. This occurs in the following scenarios:
 -->
-当 kubelet 检测到 Pod 没有配置网络的运行时 sandbox 时，
-`PodReadyToStartContainers` 状况设置为 `False`。
-这在以下情况下发生：
+当 kubelet 检测到 Pod 缺少已配置网络功能的运行时沙箱（runtime sandbox）时，
+该状况会被设置为 `False`。这种情况发生在以下场景中：
 
 <!--
 - Early in the lifecycle of the Pod, when the kubelet has not yet begun to set up a sandbox for the Pod using the container runtime.
@@ -313,7 +307,7 @@ indicates one of the following reasons for the Pod termination:
 -->
 `DeletionByPodGC`
 : 绑定到不再存在的节点的 Pod 即将被
-  [Pod 垃圾回收](/zh-cn/docs/concepts/workloads/pods/pod-lifecycle/#pod-garbage-collection)删除。
+  [Pod 垃圾回收](/zh-cn/docs/concepts/workloads/pods/pod-termination/#pod-garbage-collection)删除。
 
 <!--
 `TerminationByKubelet`
@@ -355,7 +349,7 @@ Along with cleaning up the pods, the Pod garbage collector (PodGC) will also mar
 phase (see also [Pod garbage collection](/docs/concepts/workloads/pods/pod-lifecycle/#pod-garbage-collection)).
 -->
 除了清理 Pod 外，Pod 垃圾回收器（PodGC）还会将它们标记为失败（如果它们处于非终止阶段）
-（另请参阅 [Pod 垃圾回收](/zh-cn/docs/concepts/workloads/pods/pod-lifecycle/#pod-garbage-collection)）。
+（另请参阅 [Pod 垃圾回收](/zh-cn/docs/concepts/workloads/pods/pod-termination/#pod-garbage-collection)）。
 
 <!--
 When using a Job (or CronJob), you may want to use these Pod disruption conditions as part of your Job's
@@ -508,10 +502,10 @@ kubelet 将 Pod 的 `Ready` 状况设置为 `status: "False"` 及 `reason: Readi
 <!--
 - Learn about the [Pod Lifecycle](/docs/concepts/workloads/pods/pod-lifecycle/).
 - Learn about [Disruptions](/docs/concepts/workloads/pods/disruptions/).
-- Learn about [container probes](/docs/concepts/configuration/liveness-readiness-startup-probes/) and how they affect Pod readiness.
+- Learn about [container probes](/docs/concepts/workloads/pods/probes/) and how they affect Pod readiness.
 - Learn how to [resize Pod resources in-place](/docs/tasks/configure-pod-container/resize-container-resources/).
 -->
 - 了解 [Pod 生命周期](/zh-cn/docs/concepts/workloads/pods/pod-lifecycle/)。
 - 了解[干扰](/zh-cn/docs/concepts/workloads/pods/disruptions/)。
-- 了解[容器探针](/zh-cn/docs/concepts/configuration/liveness-readiness-startup-probes/)以及它们如何影响 Pod 就绪。
+- 了解[容器探针](/zh-cn/docs/concepts/workloads/pods/probes/)以及它们如何影响 Pod 就绪。
 - 了解如何[就地调整 Pod 资源](/zh-cn/docs/tasks/configure-pod-container/resize-container-resources/)。
